@@ -1,0 +1,15 @@
+target/
+node_modules/
+dist/
+.next/
+.env
+.env.*
+!.env.example
+.vercel/
+*.log
+.claude/
+CLAUDE.md
+.agents/
+.windsurf/
+skills-lock.json
+test_snapshots/
