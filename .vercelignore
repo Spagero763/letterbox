@@ -1,0 +1,9 @@
+target
+node_modules
+**/node_modules
+web/.next
+.git
+test-results
+playwright-report
+docs
+contracts/forwarder/test_snapshots
