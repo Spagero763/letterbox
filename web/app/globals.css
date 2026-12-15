@@ -7,6 +7,8 @@
   --blue-deep: #162e8a;
   --stripe-blue: #1d4e9e;
   --red: #f2441d;
+  /* Franking red darkened until small text passes 4.5 to 1 on the ground and on paper. */
+  --red-ink: #c5300f;
   --paper: #fbfaf5;
   --stamp-paper: #f3f0e4;
   --rule: rgba(11, 27, 77, 0.2);
@@ -151,7 +153,7 @@ pre {
 }
 
 .textlink:hover {
-  color: var(--red);
+  color: var(--red-ink);
 }
 
 /* Masthead */
@@ -244,9 +246,7 @@ pre {
   gap: 14px;
   font-family: var(--mono);
   font-weight: 700;
-  font-size: 13px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: 15px;
 }
 
 .eyebrow::before {
@@ -318,7 +318,7 @@ pre {
 
 .facts h3 {
   font-family: var(--display);
-  font-weight: 700;
+  font-weight: 600;
   font-size: clamp(19px, 1.7vw, 25px);
   letter-spacing: -0.01em;
   line-height: 1.15;
@@ -326,7 +326,7 @@ pre {
 
 .facts p {
   margin-top: 8px;
-  font-size: 15.5px;
+  font-size: 15px;
   line-height: 1.45;
   opacity: 0.92;
 }
@@ -410,7 +410,7 @@ pre {
 }
 
 .envelope-hint {
-  font-size: 13.5px;
+  font-size: 14px;
   color: var(--ink-soft);
 }
 
@@ -497,7 +497,7 @@ a.envelope-address:hover {
   flex: 1 1 220px;
   max-width: 330px;
   font-family: var(--mono);
-  font-size: 11.5px;
+  font-size: 12px;
 }
 
 .barcode {
@@ -540,13 +540,18 @@ a.envelope-address:hover {
 .rubber span {
   font-family: var(--mono);
   font-weight: 700;
-  font-size: clamp(9px, 1.9cqw, 11.5px);
+  font-size: clamp(10px, 1.9cqw, 12px);
+  color: var(--red-ink);
   letter-spacing: 0.06em;
 }
 
 .rubber-bad {
   border-color: var(--ink);
   outline-color: var(--ink);
+  color: var(--ink);
+}
+
+.rubber-bad span {
   color: var(--ink);
 }
 
@@ -800,7 +805,7 @@ a.envelope-address:hover {
 
 .testpost-status {
   flex: 1 1 220px;
-  font-size: 14.5px;
+  font-size: 15px;
   line-height: 1.45;
   color: var(--ink-soft);
 }
@@ -896,7 +901,7 @@ a.envelope-address:hover {
 .section h3 {
   text-wrap: balance;
   font-family: var(--display);
-  font-weight: 700;
+  font-weight: 600;
   font-size: clamp(20px, 1.7vw, 25px);
   letter-spacing: -0.01em;
   line-height: 1.15;
@@ -1017,7 +1022,7 @@ a.envelope-address:hover {
 .routes-head,
 .parties-head {
   font-family: var(--mono);
-  font-size: 13.5px !important;
+  font-size: 14px !important;
   padding: 10px 0 !important;
 }
 
@@ -1031,7 +1036,7 @@ a.envelope-address:hover {
   margin-top: 3px;
   font-family: var(--mono);
   font-weight: 400;
-  font-size: 13.5px;
+  font-size: 14px;
 }
 
 .routes-table strong a:hover {
@@ -1053,7 +1058,7 @@ a.envelope-address:hover {
 
 .sources {
   margin-top: 22px;
-  font-size: 14.5px;
+  font-size: 15px;
   color: var(--ink-soft);
   display: flex;
   flex-wrap: wrap;
@@ -1078,7 +1083,7 @@ a.envelope-address:hover {
   margin-top: 20px;
   font-size: 14px;
   font-weight: 700;
-  color: var(--red);
+  color: var(--red-ink);
 }
 
 .step h3 {
@@ -1410,7 +1415,7 @@ a.envelope-address:hover {
 }
 
 .schedule-fate p {
-  font-size: 16.5px;
+  font-size: 17px;
   line-height: 1.45;
 }
 
@@ -1453,7 +1458,7 @@ a.envelope-address:hover {
 
 .slip p {
   margin-top: 10px;
-  font-size: 15.5px;
+  font-size: 15px;
   line-height: 1.5;
 }
 
@@ -1463,11 +1468,11 @@ a.envelope-address:hover {
   right: 16px;
   margin: 0;
   padding: 4px 10px 3px;
-  border: 2px solid var(--red);
-  color: var(--red);
+  border: 2px solid var(--red-ink);
+  color: var(--red-ink);
   font-family: var(--mono);
   font-weight: 700;
-  font-size: 13.5px;
+  font-size: 14px;
   line-height: 1.2;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -1507,7 +1512,7 @@ a.envelope-address:hover {
   font-weight: 700;
   font-size: 13px;
   letter-spacing: 0.2em;
-  color: var(--red);
+  color: var(--red-ink);
 }
 
 .declaration-ref {
@@ -1536,14 +1541,14 @@ a.envelope-address:hover {
   align-items: start;
   padding: 14px clamp(16px, 2.2vw, 28px);
   border-bottom: 1px solid var(--rule);
-  font-size: 16.5px;
+  font-size: 17px;
   line-height: 1.4;
 }
 
 .declaration-form li p span {
   display: block;
   margin-top: 3px;
-  font-size: 13.5px;
+  font-size: 14px;
   color: var(--ink-soft);
 }
 
@@ -1583,7 +1588,7 @@ a.envelope-address:hover {
   padding: 18px clamp(16px, 2.2vw, 28px) 22px;
   display: grid;
   gap: 8px;
-  font-size: 15.5px;
+  font-size: 15px;
 }
 
 .declaration-verdict {
@@ -1610,7 +1615,7 @@ a.envelope-address:hover {
 
 .declaration-side label,
 .field label {
-  font-size: 13.5px;
+  font-size: 14px;
   font-weight: 700;
 }
 
@@ -1636,7 +1641,7 @@ a.envelope-address:hover {
 }
 
 .declaration-error {
-  color: var(--red);
+  color: var(--red-ink);
   font-weight: 600;
   font-size: 15px;
 }
@@ -1678,7 +1683,7 @@ a.envelope-address:hover {
 
 .proof-run li p {
   margin-top: 7px;
-  font-size: 15.5px;
+  font-size: 15px;
   line-height: 1.45;
 }
 
@@ -1841,7 +1846,7 @@ a.envelope-address:hover {
 
 .page h3 {
   font-family: var(--display);
-  font-weight: 700;
+  font-weight: 600;
   font-size: clamp(20px, 1.7vw, 25px);
   letter-spacing: -0.01em;
   line-height: 1.15;
@@ -1918,7 +1923,7 @@ a.envelope-address:hover {
 }
 
 .open-mine {
-  font-size: 16.5px;
+  font-size: 17px;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -2014,7 +2019,7 @@ a.envelope-address:hover {
 
 .open-plan li span {
   display: block;
-  font-size: 13.5px;
+  font-size: 14px;
   color: var(--ink-soft);
 }
 
@@ -2108,7 +2113,7 @@ a.envelope-address:hover {
 }
 
 .address-end {
-  font-size: 15.5px;
+  font-size: 15px;
   color: var(--ink-soft);
 }
 
@@ -2128,7 +2133,7 @@ a.envelope-address:hover {
   display: grid;
   gap: 8px;
   justify-items: start;
-  font-size: 15.5px;
+  font-size: 15px;
   line-height: 1.5;
   max-width: 44em;
 }
@@ -2155,14 +2160,14 @@ a.envelope-address:hover {
 }
 
 .panel > p {
-  font-size: 15.5px;
+  font-size: 15px;
   line-height: 1.5;
 }
 
 .panel .panel-kind {
-  font-size: 13.5px;
+  font-size: 14px;
   font-weight: 700;
-  color: var(--red);
+  color: var(--red-ink);
 }
 
 .panel .panel-warning {
@@ -2241,7 +2246,7 @@ a.envelope-address:hover {
 .balances dt {
   font-family: var(--mono);
   font-weight: 700;
-  font-size: 13.5px;
+  font-size: 14px;
 }
 
 .balances dd {
@@ -2291,7 +2296,7 @@ a.envelope-address:hover {
 }
 
 .activity-list strong {
-  font-size: 16.5px;
+  font-size: 17px;
   font-weight: 600;
 }
 
@@ -2347,5 +2352,154 @@ a.envelope-address:hover {
 
   .panel-row {
     flex-wrap: wrap;
+  }
+}
+
+/* Narrow screens and narrow envelopes */
+
+html,
+body {
+  overflow-x: clip;
+}
+
+.masthead .button {
+  white-space: nowrap;
+}
+
+@media (max-width: 560px) {
+  .masthead {
+    height: 68px;
+  }
+
+  .brand {
+    font-size: 23px;
+    gap: 10px;
+  }
+
+  .brand-slot {
+    width: 28px;
+  }
+
+  .masthead .button-small {
+    min-height: 40px;
+    padding: 0 13px;
+    font-size: 14px;
+  }
+}
+
+@container (max-width: 520px) {
+  .envelope-inner {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "label"
+      "stamps"
+      "lines"
+      "foot";
+  }
+
+  .envelope-stamps {
+    grid-template-columns: none !important;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 15.5cqw);
+    justify-content: start;
+  }
+
+  .envelope-stamp,
+  .envelope-end {
+    width: 100%;
+  }
+
+  .envelope-end {
+    width: calc(100% - 6px);
+    font-size: 2cqw;
+  }
+
+  .envelope-end strong {
+    font-size: 2.9cqw;
+  }
+
+  .envelope-address {
+    font-size: 6.2cqw;
+  }
+}
+
+@media (max-width: 960px) {
+  .masthead .button-light {
+    background: var(--ink);
+    color: var(--ground);
+  }
+}
+
+/* Phone menu */
+
+.menu-toggle,
+.menu-sheet {
+  display: none;
+}
+
+@media (max-width: 960px) {
+  .menu-toggle {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+    padding: 0 4px;
+    font-weight: 600;
+    font-size: 15px;
+    text-decoration: underline;
+    text-underline-offset: 0.3em;
+  }
+
+  .masthead[data-open="true"] {
+    background: var(--ground);
+    box-shadow: 0 1px 0 var(--rule);
+  }
+
+  .menu-sheet {
+    position: fixed;
+    inset: 68px 0 auto 0;
+    z-index: 39;
+    display: grid;
+    background: var(--ground);
+    border-bottom: 2px solid var(--ink);
+    padding: 4px var(--gutter) 16px;
+  }
+
+  .menu-sheet a {
+    padding: 14px 0;
+    border-bottom: 1px solid var(--rule);
+    font-family: var(--display);
+    font-size: 22px;
+    text-decoration: none;
+  }
+
+  .menu-sheet a:last-child {
+    border-bottom: 0;
+  }
+}
+
+@media (max-width: 960px) and (min-width: 561px) {
+  .menu-sheet {
+    inset: 84px 0 auto 0;
+  }
+
+  .masthead[data-stuck="true"] + .menu-sheet {
+    inset: 64px 0 auto 0;
+  }
+}
+
+@media (max-width: 960px) {
+  .menu-sheet a.button {
+    margin-top: 16px;
+    padding: 0 28px;
+    border-bottom: 0;
+    font-family: var(--text);
+    font-size: 17px;
+    justify-self: start;
+  }
+}
+
+@media (max-width: 560px) {
+  .masthead .button {
+    display: none;
   }
 }

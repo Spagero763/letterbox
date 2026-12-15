@@ -90,7 +90,7 @@ export function Envelope({ report, clock, landings, mine, via }: Props) {
                       className="envelope-postmark"
                       initial={{ opacity: 0, scale: 1.5, rotate: -30 }}
                       animate={{ opacity: 1, scale: 1, rotate: -14 }}
-                      transition={{ type: "spring", stiffness: 420, damping: 22 }}
+                      transition={{ type: "spring", stiffness: 420, damping: 32 }}
                     >
                       <Postmark
                         top="STELLAR TESTNET"
@@ -124,7 +124,7 @@ export function Envelope({ report, clock, landings, mine, via }: Props) {
                   className={`rubber ${passed === total ? "" : "rubber-bad"}`}
                   initial={{ opacity: 0, scale: 1.35, rotate: -2 }}
                   animate={{ opacity: 1, scale: 1, rotate: -6 }}
-                  transition={{ type: "spring", stiffness: 380, damping: 20 }}
+                  transition={{ type: "spring", stiffness: 380, damping: 30 }}
                 >
                   <strong>{passed === total ? "CHECKED ON CHAIN" : "FAILED ITS CHECKS"}</strong>
                   <span>

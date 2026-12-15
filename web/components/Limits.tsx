@@ -85,7 +85,7 @@ export function Limits() {
             className="slip-outcome"
             initial={{ opacity: 0, scale: 1.7, rotate: -9 }}
             animate={seen ? { opacity: 1, scale: 1, rotate: i % 2 ? -3 : -5 } : {}}
-            transition={{ delay: 0.15 + i * 0.09, type: "spring", stiffness: 420, damping: 19 }}
+            transition={{ delay: 0.15 + i * 0.09, type: "spring", stiffness: 420, damping: 32 }}
           >
             {slip.outcome}
           </motion.p>
