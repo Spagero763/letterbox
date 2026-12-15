@@ -13,3 +13,7 @@ CLAUDE.md
 .windsurf/
 skills-lock.json
 test_snapshots/
+next-env.d.ts
+*.tsbuildinfo
+test-results/
+playwright-report/
