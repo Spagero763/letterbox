@@ -1,5 +1,5 @@
-/** Set once the source is public. Until then nothing on the site links to it. */
-export const REPO: string | null = null;
+/** Where the source lives. The footer and the proof section link to it. */
+export const REPO: string | null = "https://github.com/Spagero763/letterbox";
 
 /** What each command reports. Kept in step with the test suites by hand: change a count here when a suite changes. */
 export const SUITES = {

@@ -1,4 +1,4 @@
-import { Address, Asset, StrKey, rpc, scValToNative, xdr } from "@stellar/stellar-sdk";
+import { Address, Asset, StrKey, TransactionBuilder, rpc, scValToNative, xdr } from "@stellar/stellar-sdk";
 import { hex, unhex } from "./bytes.ts";
 import { type LinkFacts, allowanceKey, instanceKey, readRecord } from "./links.ts";
 import type { Network } from "./network.ts";
@@ -401,20 +401,29 @@ export interface Landing {
   closedAt: number;
   /** False when the link was included but its approval failed. Its signer is spent either way. */
   ok: boolean;
+  /** Hash of the transaction that carried it: the fee bump around it, or the link itself if it was sent bare. */
+  hash: string;
 }
 
 /**
  * Where and when each used link landed, for as far back as the RPC server
  * remembers. Older ones are simply left out.
  */
-export async function landings(server: rpc.Server, links: LinkView[]): Promise<Landing[]> {
+export async function landings(server: rpc.Server, network: Network, links: LinkView[]): Promise<Landing[]> {
   const used = links.filter((l) => l.state === "used");
   const found = await Promise.all(
     used.map(async (link): Promise<Landing | null> => {
       try {
         const tx = await server.getTransaction(hex(StrKey.decodePreAuthTx(link.signer)));
         if (tx.status === rpc.Api.GetTransactionStatus.NOT_FOUND) return null;
-        return { index: link.index, ledger: tx.ledger, closedAt: Number(tx.createdAt), ok: tx.status === rpc.Api.GetTransactionStatus.SUCCESS };
+        const carrier = hex(TransactionBuilder.fromXDR(tx.envelopeXdr, network.passphrase).hash());
+        return {
+          index: link.index,
+          ledger: tx.ledger,
+          closedAt: Number(tx.createdAt),
+          ok: tx.status === rpc.Api.GetTransactionStatus.SUCCESS,
+          hash: carrier,
+        };
       } catch {
         return null;
       }

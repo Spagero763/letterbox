@@ -1,6 +1,6 @@
 "use client";
 
-import type { Report } from "@letterbox/sdk";
+import type { Landing, Report } from "@letterbox/sdk";
 import { StrKey } from "@stellar/stellar-sdk";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
@@ -354,7 +354,7 @@ interface Row {
   tone: "in" | "out" | "link";
 }
 
-function Activity({ report, movements, landings }: { report: Report; movements: Movement[]; landings: { index: number; ledger: number; closedAt: number; ok: boolean }[] }) {
+function Activity({ report, movements, landings }: { report: Report; movements: Movement[]; landings: Landing[] }) {
   const rows = useMemo(() => {
     const name = new Map(report.assets.map((a) => [a.contract, assetLabel(a.name)]));
     const moved = movements.map((m): Row => {
@@ -374,7 +374,7 @@ function Activity({ report, movements, landings }: { report: Report; movements: 
         id: `link${l.index}`,
         ledger: l.ledger,
         closedAt: l.closedAt * 1000,
-        hash: link.signer,
+        hash: l.hash,
         tone: "link",
         text: `Instruction ${l.index + 1} ${l.ok ? "posted" : "posted and failed"}: ${name.get(link.asset)} approved until ledger ${grouped(link.liveUntil)}`,
       };

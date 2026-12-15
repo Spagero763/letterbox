@@ -82,7 +82,7 @@ export function useLandings(report: Report | null): Map<number, Landing> {
       const sdk = await loadSdk();
       const missing = report.links.filter((l) => l.state === "used" && !known.has(l.index));
       if (missing.length === 0) return;
-      const found = await sdk.landings(sdk.connect(sdk.TESTNET), missing);
+      const found = await sdk.landings(sdk.connect(sdk.TESTNET), sdk.TESTNET, missing);
       if (alive && found.length) setKnown((prev) => new Map([...prev, ...found.map((f) => [f.index, f] as const)]));
     })();
     return () => {

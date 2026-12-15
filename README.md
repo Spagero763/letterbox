@@ -8,7 +8,7 @@ A passkey wallet on Stellar is a contract, and its address starts with `C`. Exch
 
 Letterbox gives the wallet a `G` address that an exchange can pay. Nobody holds a key for that address. Everything it will ever do was fixed in advance, and all of it moves the money into the one wallet it was made for. Anyone can check that from the ledger before paying it.
 
-It runs on Stellar testnet. It has not been run on mainnet.
+Live on testnet: https://letterbox-five.vercel.app. It has not been run on mainnet.
 
 ## How to run
 
@@ -49,7 +49,7 @@ Three things hold it up, and each has code that tries to break it.
 | --- | --- | --- |
 | The forwarder only ever pays the wallet it was deployed with. | `sweep` in [contracts/forwarder/src/lib.rs](contracts/forwarder/src/lib.rs) | `every_sweep_lands_in_the_wallet_and_nothing_is_created_or_lost` and `sweep_never_calls_a_contract_that_is_not_an_enrolled_asset` in [test.rs](contracts/forwarder/src/test.rs) |
 | Every stored instruction is one approval of that forwarder and nothing else. | `readRecord` and `readLink` in [sdk/src/links.ts](sdk/src/links.ts): each record is rebuilt into its transaction, which is then read back by a reader that refuses anything but a plain approval. `verify` accepts it only if its hash is a signer on the account. | "cannot be altered by one byte and still stand for the same signer" and the refusals around it in [links.test.ts](sdk/test/links.test.ts) |
-| The account's only signers are the hashes of those instructions, and its key has weight zero. | `verify` in [sdk/src/verify.ts](sdk/src/verify.ts), from ledger entries alone | Scenes 2 and 6 of [the demo](sdk/scripts/demo.ts): the original key gets `txBadAuth`, an early instruction `txTooEarly`, a replayed one `txBadSeq` |
+| The account's only signers are the hashes of those instructions, and its key has weight zero. | `verify` in [sdk/src/verify.ts](sdk/src/verify.ts), from ledger entries alone | Scenes 2 and 6 of [the demo](sdk/scripts/demo.ts): the original key gets `txBadAuth`, an early instruction `txTooEarly`, a spare that tries to jump the queue `txBadSeq` |
 
 `verify` is what a wallet, or a careful person, runs before trusting an address. It needs nothing but the address: the account names its forwarder, and everything else is read from there. The web app runs it in the visitor's browser against a public RPC node and shows an address only if all eight checks pass.
 
