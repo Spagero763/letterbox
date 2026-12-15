@@ -54,13 +54,24 @@ export function testDollar(): Asset {
   return new Asset("USD", keyOf("issuer").publicKey());
 }
 
-/** Runs one job at a time per role. */
+/**
+ * Runs one job at a time per role. If another copy of this service used the
+ * same account in the meantime the network answers txBadSeq, and the job is
+ * tried again from the top with a fresh sequence number.
+ */
 export function as<T>(role: Role, work: (key: Keypair) => Promise<T>): Promise<T> {
   const { queues } = state();
-  const run = (queues.get(role) ?? Promise.resolve()).then(
-    () => work(keyOf(role)),
-    () => work(keyOf(role)),
-  );
+  const attempt = async (): Promise<T> => {
+    for (let tries = 0; ; tries++) {
+      try {
+        return await work(keyOf(role));
+      } catch (e) {
+        if (tries >= 3 || !(e instanceof Error) || !e.message.includes("txBadSeq")) throw e;
+        await new Promise((r) => setTimeout(r, 1_500 * (tries + 1)));
+      }
+    }
+  };
+  const run = (queues.get(role) ?? Promise.resolve()).then(attempt, attempt);
   queues.set(role, run.catch(() => {}));
   return run;
 }
