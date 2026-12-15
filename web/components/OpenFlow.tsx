@@ -170,7 +170,7 @@ export function OpenFlow() {
             <h3>What happens when you press the button</h3>
             <ol>
               <li>Each asset&apos;s approval is priced on the network, so every instruction carries limits that fit.</li>
-              <li>The forwarder is deployed with your wallet as its only destination and every instruction stored inside it.</li>
+              <li>The forwarder is deployed with your wallet as its only destination and a record of every instruction stored inside it.</li>
               <li>One transaction creates the account, installs the instruction hashes as signers and sets the key&apos;s weight to zero.</li>
               <li>Your browser reads all of that back from a public node. The address is shown only if it passes.</li>
             </ol>

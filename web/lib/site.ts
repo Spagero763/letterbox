@@ -4,7 +4,7 @@ export const REPO: string | null = null;
 /** What each command reports. Kept in step with the test suites by hand: change a count here when a suite changes. */
 export const SUITES = {
   contract: 26,
-  library: 63,
-  demoChecks: 55,
-  demoScenes: 12,
+  library: 76,
+  demoChecks: 63,
+  demoScenes: 13,
 };

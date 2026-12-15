@@ -192,7 +192,7 @@ export function HowItWorks({ windows, signers }: { windows: string[]; signers: n
     {
       art: <Pull />,
       title: "Anyone posts the next instruction",
-      body: "The pre-built transactions are stored on chain for all to read. When one's ledger window opens, anybody can submit it and pay the fee. All it does is approve the forwarder, and the forwarder has one destination.",
+      body: "A record of every pre-built transaction is stored on chain, enough for anyone to rebuild it exactly. When one's ledger window opens, anybody can submit it and pay the fee. All it does is approve the forwarder, and the forwarder has one destination.",
     },
   ];
   return (

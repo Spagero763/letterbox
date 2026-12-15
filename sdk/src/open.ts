@@ -1,5 +1,5 @@
 import { Address, Asset, Keypair, Transaction, rpc, scValToNative } from "@stellar/stellar-sdk";
-import { type LinkCosts, buildChain, encodeLink, linkSigner } from "./links.ts";
+import { type LinkCosts, buildLink, chainFacts, linkSigner, packLink } from "./links.ts";
 import { type Network, assetContract } from "./network.ts";
 import { ChainError, invoke, latestLedger, maxEntryTtl, submit } from "./rpc.ts";
 import { type ChainParams, type LinkPlan, endLedger, longestChain, plan } from "./schedule.ts";
@@ -88,10 +88,8 @@ export async function open(input: OpenInput): Promise<Opened> {
 
   const setupBy = now + SETUP_WINDOW;
   const chainStart = chainStartAt(setupBy + 1);
-  const links = buildChain(
-    { passphrase: network.passphrase, deposit, forwarder, assets, chainStart, costs: costs.map((c) => c.costs) },
-    plans,
-  );
+  const facts = chainFacts({ deposit, forwarder, assets, chainStart, costs: costs.map((c) => c.costs) }, plans);
+  const links = facts.map((f) => buildLink(f, network.passphrase));
 
   step("deploying the forwarder with the links inside it");
   const deployed = await invoke(
@@ -104,7 +102,7 @@ export async function open(input: OpenInput): Promise<Opened> {
       deposit,
       destination: input.destination,
       assets,
-      links: links.map(encodeLink),
+      links: facts.map(packLink),
     }),
   );
   const at = deployed.returned ? Address.fromScVal(deployed.returned).toString() : scValToNative(deployed.returned!);
@@ -115,6 +113,7 @@ export async function open(input: OpenInput): Promise<Opened> {
     network,
     sponsor: await server.getAccount(sponsor.publicKey()),
     deposit,
+    forwarder,
     chainStart,
     trustlines: input.assets.filter((a) => !a.isNative()),
     signers: links.map(linkSigner),

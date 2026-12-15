@@ -42,6 +42,13 @@ export function forwarderAddress(network: Network, deployer: string, deposit: st
   return contractAddress(network, deployer, forwarderSalt(deposit));
 }
 
+/**
+ * Name of the data entry on a deposit account that holds its forwarder's
+ * contract id. With it an address explains itself: nobody has to remember who
+ * deployed what, and it still reads correctly if the sponsor walks away.
+ */
+export const POINTER = "letterbox";
+
 export function deployForwarder(input: {
   deployer: string;
   wasmHash: Uint8Array;
@@ -78,6 +85,8 @@ export interface SetupInput {
   /** Pays for everything and backs every reserve. Loaded with its current sequence. */
   sponsor: Account;
   deposit: string;
+  /** Written onto the account so `verify` can find it from the address alone. */
+  forwarder: string;
   chainStart: bigint;
   /** Classic assets the account must be able to hold, besides lumens. */
   trustlines: Asset[];
@@ -90,8 +99,8 @@ export interface SetupInput {
 
 /**
  * One transaction that creates the deposit account with nothing in it, fixes
- * its sequence number, opens its trustlines, installs the links as its only
- * signers and then sets the weight of its own key to zero. All of it happens
+ * its sequence number, records its forwarder, opens its trustlines, installs
+ * the links as its only signers and then sets the weight of its own key to zero. All of it happens
  * or none of it does. It needs two signatures: the sponsor's, and the deposit
  * key's for the last time.
  */
@@ -109,6 +118,9 @@ export function buildSetup(input: SetupInput): Transaction {
   builder.addOperation(Operation.beginSponsoringFutureReserves({ sponsoredId: deposit }));
   builder.addOperation(Operation.createAccount({ destination: deposit, startingBalance: "0" }));
   builder.addOperation(Operation.bumpSequence({ bumpTo: input.chainStart.toString(), source: deposit }));
+  builder.addOperation(
+    Operation.manageData({ name: POINTER, value: Buffer.from(StrKey.decodeContract(input.forwarder)), source: deposit }),
+  );
   for (const asset of input.trustlines) {
     builder.addOperation(Operation.changeTrust({ asset, source: deposit }));
   }

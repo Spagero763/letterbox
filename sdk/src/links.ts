@@ -201,6 +201,96 @@ export function readLink(bytes: Uint8Array, passphrase: string): { facts: LinkFa
   return { facts, tx };
 }
 
+/** Bytes in the record a forwarder keeps for each link. */
+export const RECORD_BYTES = 86;
+const RECORD_VERSION = 1;
+const U32 = 0xffff_ffff;
+const I64 = (1n << 63n) - 1n;
+
+/**
+ * What the forwarder keeps for each link: the facts that differ from one link
+ * to the next, in a fixed layout. Rent is paid by the byte and the whole
+ * transaction is nine times the size. Nothing is lost by keeping less,
+ * because a link is its facts and nothing else: anyone can rebuild the
+ * transaction and see that its hash is one of the account's signers.
+ */
+export function packLink(f: LinkFacts): Uint8Array {
+  need(f.amount === APPROVE_AMOUNT, "a stored link approves everything");
+  const numbers = [f.liveUntil, f.minLedger, f.maxLedger, f.inclusionFee, f.costs.instructions, f.costs.diskReadBytes, f.costs.writeBytes];
+  need(numbers.every((n) => Number.isInteger(n) && n >= 0 && n <= U32), "a number does not fit in 32 bits");
+  const wide = [f.sequence, f.minSequence ?? 0n, f.costs.resourceFee];
+  need(wide.every((n) => n >= 0n && n <= I64), "a number does not fit in 64 bits");
+
+  const record = new Uint8Array(RECORD_BYTES);
+  const view = new DataView(record.buffer);
+  record[0] = RECORD_VERSION;
+  record.set(StrKey.decodeContract(f.asset), 1);
+  view.setUint32(33, f.liveUntil);
+  view.setUint32(37, f.minLedger);
+  view.setUint32(41, f.maxLedger);
+  view.setBigInt64(45, f.sequence);
+  record[53] = f.minSequence === null ? 0 : 1;
+  view.setBigInt64(54, f.minSequence ?? 0n);
+  view.setUint32(62, f.inclusionFee);
+  view.setUint32(66, f.costs.instructions);
+  view.setUint32(70, f.costs.diskReadBytes);
+  view.setUint32(74, f.costs.writeBytes);
+  view.setBigInt64(78, f.costs.resourceFee);
+  return record;
+}
+
+/**
+ * The facts in a record. Which account and which forwarder it speaks for is
+ * not in the record: it is the account being checked and the forwarder the
+ * record was read from.
+ */
+export function unpackLink(record: Uint8Array, where: Pick<LinkFacts, "deposit" | "forwarder">): LinkFacts {
+  need(record.length === RECORD_BYTES, "a stored link has a fixed size");
+  need(record[0] === RECORD_VERSION, "a stored link of a kind this library does not know");
+  need(record[53] === 0 || record[53] === 1, "a stored link either skips or does not");
+  const view = new DataView(record.buffer, record.byteOffset, record.byteLength);
+  const skips = record[53] === 1;
+  need(skips || view.getBigInt64(54) === 0n, "a stored link that does not skip names nowhere to skip from");
+  return {
+    deposit: where.deposit,
+    forwarder: where.forwarder,
+    asset: StrKey.encodeContract(Buffer.from(record.subarray(1, 33))),
+    amount: APPROVE_AMOUNT,
+    liveUntil: view.getUint32(33),
+    minLedger: view.getUint32(37),
+    maxLedger: view.getUint32(41),
+    sequence: view.getBigInt64(45),
+    minSequence: skips ? view.getBigInt64(54) : null,
+    inclusionFee: view.getUint32(62),
+    costs: {
+      instructions: view.getUint32(66),
+      diskReadBytes: view.getUint32(70),
+      writeBytes: view.getUint32(74),
+      resourceFee: view.getBigInt64(78),
+    },
+  };
+}
+
+/**
+ * Turns a record back into the transaction it stands for. The facts handed
+ * back are read from that transaction, not from the record, so what a report
+ * says about a link is what the transaction behind the signer really does.
+ */
+export function readRecord(
+  record: Uint8Array,
+  where: Pick<LinkFacts, "deposit" | "forwarder">,
+  passphrase: string,
+): { facts: LinkFacts; tx: Transaction } {
+  let bytes: Uint8Array;
+  const stored = unpackLink(record, where);
+  try {
+    bytes = encodeLink(buildLink(stored, passphrase));
+  } catch {
+    throw new LinkError("the stored link does not describe a transaction");
+  }
+  return readLink(bytes, passphrase);
+}
+
 export interface ChainSpec {
   passphrase: string;
   deposit: string;
@@ -214,27 +304,29 @@ export interface ChainSpec {
   inclusionFee?: number;
 }
 
-export function buildChain(spec: ChainSpec, plans: LinkPlan[]): Transaction[] {
+/** The facts of every link in a chain, in order. */
+export function chainFacts(spec: Omit<ChainSpec, "passphrase">, plans: LinkPlan[]): LinkFacts[] {
   need(spec.assets.length === spec.costs.length, "one cost per asset");
   return plans.map((p) => {
     const asset = spec.assets[p.asset];
     const costs = spec.costs[p.asset];
     need(asset && costs, "the plan names an asset the chain does not have");
-    return buildLink(
-      {
-        deposit: spec.deposit,
-        forwarder: spec.forwarder,
-        asset,
-        amount: APPROVE_AMOUNT,
-        liveUntil: p.liveUntil,
-        sequence: spec.chainStart + BigInt(p.index) + 1n,
-        minSequence: p.skips ? spec.chainStart : null,
-        minLedger: p.minLedger,
-        maxLedger: p.maxLedger,
-        inclusionFee: spec.inclusionFee ?? 100,
-        costs,
-      },
-      spec.passphrase,
-    );
+    return {
+      deposit: spec.deposit,
+      forwarder: spec.forwarder,
+      asset,
+      amount: APPROVE_AMOUNT,
+      liveUntil: p.liveUntil,
+      sequence: spec.chainStart + BigInt(p.index) + 1n,
+      minSequence: p.skips ? spec.chainStart : null,
+      minLedger: p.minLedger,
+      maxLedger: p.maxLedger,
+      inclusionFee: spec.inclusionFee ?? 100,
+      costs,
+    };
   });
+}
+
+export function buildChain(spec: ChainSpec, plans: LinkPlan[]): Transaction[] {
+  return chainFacts(spec, plans).map((facts) => buildLink(facts, spec.passphrase));
 }

@@ -20,11 +20,16 @@ import {
   LinkError,
   allowanceKey,
   buildChain,
+  RECORD_BYTES,
   buildLink,
+  chainFacts,
   encodeLink,
   instanceKey,
   linkSigner,
+  packLink,
   readLink,
+  readRecord,
+  unpackLink,
 } from "../src/links.ts";
 import { plan } from "../src/schedule.ts";
 
@@ -307,6 +312,82 @@ describe("a link", () => {
   });
 });
 
+describe("a stored link", () => {
+  const whole: fc.Arbitrary<LinkFacts> = facts.map((f) => ({ ...f, amount: APPROVE_AMOUNT }));
+  const where = { deposit: base.deposit, forwarder: base.forwarder };
+
+  it("is a fixed 86 bytes, about a ninth of the transaction it stands for", () => {
+    const record = packLink(base);
+    expect(record).toHaveLength(RECORD_BYTES);
+    expect(RECORD_BYTES).toBe(86);
+    expect(encodeLink(buildLink(base, NET)).length).toBeGreaterThan(8 * RECORD_BYTES);
+  });
+
+  it("unpacks to exactly the facts it was packed from", () => {
+    fc.assert(
+      fc.property(whole, (f) => {
+        expect(unpackLink(packLink(f), f)).toEqual(f);
+      }),
+      { numRuns: 300 },
+    );
+  });
+
+  it("rebuilds the very transaction whose hash the account holds", () => {
+    fc.assert(
+      fc.property(whole, (f) => {
+        const read = readRecord(packLink(f), f, NET);
+        expect(read.facts).toEqual(f);
+        expect(linkSigner(read.tx)).toBe(linkSigner(buildLink(f, NET)));
+      }),
+      { numRuns: 100 },
+    );
+  }, 60_000);
+
+  it("cannot be altered by one byte and still stand for the same signer", () => {
+    const record = packLink(base);
+    const signer = linkSigner(buildLink(base, NET));
+    fc.assert(
+      fc.property(fc.nat(RECORD_BYTES - 1), fc.integer({ min: 1, max: 255 }), (at, flip) => {
+        const bent = Uint8Array.from(record);
+        bent[at] = bent[at]! ^ flip;
+        try {
+          expect(linkSigner(readRecord(bent, where, NET).tx)).not.toBe(signer);
+        } catch (e) {
+          expect(e).toBeInstanceOf(LinkError);
+        }
+      }),
+      { numRuns: 1_000 },
+    );
+  }, 120_000);
+
+  it("speaks for whichever account and forwarder it is read under, so a copied record matches no other account's signers", () => {
+    const record = packLink(base);
+    const here = linkSigner(readRecord(record, where, NET).tx);
+    expect(linkSigner(readRecord(record, { ...where, deposit: account(9) }, NET).tx)).not.toBe(here);
+    expect(linkSigner(readRecord(record, { ...where, forwarder: contract(9) }, NET).tx)).not.toBe(here);
+  });
+
+  it("refuses a partial approval, a wrong size, an unknown version and a muddled skip", () => {
+    expect(() => packLink({ ...base, amount: 1n })).toThrow(LinkError);
+    expect(() => packLink({ ...base, liveUntil: 2 ** 32 })).toThrow(LinkError);
+    const record = packLink(base);
+    const bend = (at: number, value: number) => Object.assign(Uint8Array.from(record), { [at]: value });
+    const refused = (bytes: Uint8Array) => expect(() => unpackLink(bytes, where)).toThrow(LinkError);
+    refused(record.slice(0, -1));
+    refused(new Uint8Array(RECORD_BYTES + 1));
+    refused(new Uint8Array(0));
+    refused(bend(0, 2));
+    refused(bend(53, 2));
+    const plain = packLink({ ...base, minSequence: null });
+    refused(Object.assign(Uint8Array.from(plain), { 61: 1 }));
+  });
+
+  it("refuses a record whose transaction would pay no fee", () => {
+    const record = packLink({ ...base, inclusionFee: 0 });
+    expect(() => readRecord(record, where, NET)).toThrow(LinkError);
+  });
+});
+
 describe("a chain", () => {
   const spec = {
     passphrase: NET,
@@ -349,6 +430,12 @@ describe("a chain", () => {
       expect([f.minLedger, f.maxLedger, f.liveUntil]).toEqual([p.minLedger, p.maxLedger, p.liveUntil]);
       expect(f.amount).toBe(APPROVE_AMOUNT);
     });
+  });
+
+  it("packs into records that rebuild every signer", () => {
+    const records = chainFacts(spec, plans).map(packLink);
+    const signers = records.map((r) => linkSigner(readRecord(r, spec, NET).tx));
+    expect(signers).toEqual(buildChain(spec, plans).map(linkSigner));
   });
 
   it("refuses a plan for more assets than the chain has", () => {

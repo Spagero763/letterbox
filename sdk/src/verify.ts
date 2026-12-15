@@ -1,8 +1,8 @@
 import { Address, Asset, StrKey, rpc, scValToNative, xdr } from "@stellar/stellar-sdk";
 import { hex, unhex } from "./bytes.ts";
-import { type LinkFacts, allowanceKey, instanceKey, readLink } from "./links.ts";
+import { type LinkFacts, allowanceKey, instanceKey, readRecord } from "./links.ts";
 import type { Network } from "./network.ts";
-import { forwarderAddress } from "./setup.ts";
+import { POINTER } from "./setup.ts";
 import { FORWARDER_WASM_HASH } from "./wasm.ts";
 
 /** Stroops an account must keep per reserve unit. Half a lumen on both networks. */
@@ -80,7 +80,7 @@ export interface Report {
 
 export interface VerifyInput {
   deposit: string;
-  /** Leave out to derive it from the account's sponsor. */
+  /** Leave out to read it from the account. */
   forwarder?: string;
   /** SHA-256 of the forwarder code to expect, as hex. Defaults to the code this library ships. */
   wasmHash?: string;
@@ -98,6 +98,15 @@ function linkKey(forwarder: string, index: number): xdr.LedgerKey {
 
 function accountKey(account: string): xdr.LedgerKey {
   return xdr.LedgerKey.account(new xdr.LedgerKeyAccount({ accountId: xdr.PublicKey.publicKeyTypeEd25519(StrKey.decodeEd25519PublicKey(account)) }));
+}
+
+function pointerKey(account: string): xdr.LedgerKey {
+  return xdr.LedgerKey.data(
+    new xdr.LedgerKeyData({
+      accountId: xdr.PublicKey.publicKeyTypeEd25519(StrKey.decodeEd25519PublicKey(account)),
+      dataName: POINTER,
+    }),
+  );
 }
 
 async function fetchAll(server: rpc.Server, keys: xdr.LedgerKey[]) {
@@ -176,7 +185,7 @@ export async function verify(server: rpc.Server, network: Network, input: Verify
     ...partial,
   });
 
-  const first = await fetchAll(server, [accountKey(deposit)]);
+  const first = await fetchAll(server, [accountKey(deposit), pointerKey(deposit)]);
   const accountEntry = first.get(accountKey(deposit));
   const account = accountEntry?.val.type === "account" ? accountEntry.val.account : null;
   if (!check("account", account !== null, "The deposit account exists.", account ? "found" : "no such account")) {
@@ -195,9 +204,13 @@ export async function verify(server: rpc.Server, network: Network, input: Verify
     `key weight ${weights[0]}, thresholds ${weights.slice(1).join("/")}`,
   );
 
-  const forwarder = input.forwarder ?? (sponsor ? forwarderAddress(network, sponsor, deposit) : null);
+  // The account names its forwarder. Whatever it names still has to pass every
+  // check below, so the pointer saves a lookup and proves nothing by itself.
+  const pointerEntry = first.get(pointerKey(deposit));
+  const pointer = pointerEntry?.val.type === "data" ? pointerEntry.val.data.dataValue.value : null;
+  const forwarder = input.forwarder ?? (pointer?.length === 32 ? StrKey.encodeContract(pointer) : null);
   if (!forwarder) {
-    check("code", false, "The forwarder is the published code.", "no forwarder could be found for this account");
+    check("code", false, "The forwarder is the published code.", "this account does not name a forwarder");
     return report({ ledger: first.ledger, sponsor });
   }
 
@@ -241,10 +254,8 @@ export async function verify(server: rpc.Server, network: Network, input: Verify
       break;
     }
     try {
-      const { facts, tx } = readLink(val.bytes.value, network.passphrase);
-      if (facts.deposit !== deposit) linkFault = `link ${i} is for another account`;
-      else if (facts.forwarder !== forwarder) linkFault = `link ${i} approves someone else`;
-      else if (!assets.includes(facts.asset)) linkFault = `link ${i} is for an asset the forwarder does not handle`;
+      const { facts, tx } = readRecord(val.bytes.value, { deposit, forwarder }, network.passphrase);
+      if (!assets.includes(facts.asset)) linkFault = `link ${i} is for an asset the forwarder does not handle`;
       else if (facts.liveUntil <= facts.maxLedger) linkFault = `link ${i} can land after its approval has lapsed`;
       parsed.push({ facts, signer: hex(tx.hash()) });
     } catch (e) {
@@ -262,7 +273,7 @@ export async function verify(server: rpc.Server, network: Network, input: Verify
     "links",
     !linkFault,
     "Every link stored in the forwarder is one approval of that forwarder and nothing else.",
-    linkFault || `${parsed.length} links read and rebuilt byte for byte`,
+    linkFault || `${parsed.length} links rebuilt, each one an approval`,
   );
 
   const known = new Map(parsed.map((p, i) => [p.signer, i]));

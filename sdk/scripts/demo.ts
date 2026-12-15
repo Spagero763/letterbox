@@ -4,6 +4,8 @@ import { Asset, Claimant, Keypair, Operation, TransactionBuilder } from "@stella
 import {
   ChainError,
   FORWARDER_WASM_HASH,
+  POINTER,
+  RECORD_BYTES,
   TESTNET,
   type Report,
   connect,
@@ -106,7 +108,7 @@ const lapse = (period: number) => plans.find((p) => p.period === period)!.liveUn
 say(`  deposit address  ${link("account", deposit)}`);
 say(`  forwarder        ${link("contract", forwarder)}`);
 say(`  setup            ${link("tx", opened.setupHash)}`);
-say(`  ${links.length} links, ${links[0]!.toEnvelope().toXDR().length} bytes each, last approval lapses at ledger ${opened.endLedger}`);
+say(`  ${links.length} links, kept in the forwarder as ${RECORD_BYTES} bytes each, last approval lapses at ledger ${opened.endLedger}`);
 
 let report = await verify(server, net, { deposit });
 for (const c of report.checks) ok(c.ok, `${c.claim} (${c.found})`);
@@ -238,6 +240,46 @@ scene("12. The wallet is a real account. Its owner spends what arrived.");
     spend(server, net, stranger, Keypair.random(), wallet, { asset: USD.contractId(net.passphrase), to: stranger.publicKey(), amount: lumens(1) }),
   );
   ok(forged, "a signature from any other key is refused");
+}
+
+scene("13. The sponsor walks away. It can take back its reserve, and nothing else.");
+{
+  const second = await open({
+    server,
+    network: net,
+    sponsor,
+    destination: wallet,
+    assets: [XLM],
+    wasmHash: Buffer.from(FORWARDER_WASM_HASH, "hex"),
+    shape: { periods: 2, term: 24, overlap: 10, tail: 3, spareSpan: 16 },
+  });
+  say(`  a second address, for lumens only: ${link("account", second.deposit)}`);
+  const withdraw = () =>
+    send(server, net, [sponsor], [
+      Operation.revokeAccountSponsorship({ account: second.deposit }),
+      Operation.revokeDataSponsorship({ account: second.deposit, name: POINTER }),
+      ...second.links.map((tx) =>
+        Operation.revokeSignerSponsorship({ account: second.deposit, signer: { preAuthTx: Buffer.from(tx.hash()).toString("hex") } }),
+      ),
+    ]);
+  const early = await withdraw();
+  ok(!early.ok, "while the address is empty the sponsor cannot withdraw: the account could not cover its own reserve");
+
+  await send(server, net, [exchange], [Operation.payment({ destination: second.deposit, asset: XLM, amount: "40" })]);
+  const gone = await withdraw();
+  ok(gone.ok, `with 40 XLM sitting in the address, the sponsor withdraws its backing: ${link("tx", gone.hash)}`);
+
+  const after = await verify(server, net, { deposit: second.deposit });
+  ok(after.checks.every((c) => c.ok), "the address still passes every check, found from the address alone");
+  ok(after.sponsor === null && after.forwarder === second.forwarder, "it has no sponsor now, and still names its forwarder");
+  const account = await server.getAccountEntry(second.deposit);
+  const held = BigInt(2 + account.numSubEntries) * 5_000_000n;
+  ok(held === 35_000_000n, "the account now holds its own reserve: 3.5 XLM of the deposit");
+  ok(waiting(after, XLM) === lumens(40) - held, "the other 36.5 XLM can still move");
+
+  const pass = await tend(server, net, stranger, { deposit: second.deposit });
+  ok(pass.actions.some((a) => a.kind === "sweep" && a.ok), "upkeep by a stranger moves it");
+  ok((await walletHolds(wallet, XLM)) >= lumens(40) + lumens(40) - held, "the wallet received everything but that reserve");
 }
 
 say(`\n${passed} checks passed.`);

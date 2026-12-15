@@ -19,7 +19,7 @@ Set `LETTERBOX_SEED` to 64 hex characters to keep the same service accounts betw
 npm run demo
 ```
 
-Opens a fresh address on testnet and plays twelve scenes against it, with an assertion after every step. Takes about six minutes and exits non-zero if any assertion fails.
+Opens a fresh address on testnet and plays thirteen scenes against it, with an assertion after every step. Takes about seven minutes and exits non-zero if any assertion fails.
 
 ## Tests
 

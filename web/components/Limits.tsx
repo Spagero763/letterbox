@@ -17,7 +17,7 @@ export function Limits() {
   const seen = useInView(ref, { once: true, margin: "-12% 0px" });
   const end = periods.at(-1)?.lapses;
   const last = end ? day(dateOf(end, clock)) : "a set day";
-  const reserves = report ? report.links.length + 2 + report.assets.filter((a) => a.trustline !== "not needed").length : 23;
+  const reserves = report ? report.links.length + 3 + report.assets.filter((a) => a.trustline !== "not needed").length : 24;
 
   const slips: Slip[] = [
     {
@@ -62,13 +62,13 @@ export function Limits() {
     },
     {
       outcome: "Locked",
-      title: "The sponsor withdrawing reserves",
-      body: `The sponsor pays the account's ${reserves} reserves and can withdraw that backing once the account holds enough lumens to cover them itself. Those lumens then stay in the account. The sponsor cannot sign for the account or send a deposit anywhere.`,
+      title: "The sponsor taking back its reserve",
+      body: `The sponsor backs the account's ${reserves} reserves, ${reserves / 2} XLM. While lumens sit unswept in the address it can withdraw that backing, and the account then holds its own reserve out of that deposit. It cannot do this to an empty address, it never touches other assets, and it cannot send a deposit anywhere. The address keeps working and still passes every check.`,
     },
     {
       outcome: "Needs a restore",
       title: "Archived instructions",
-      body: "The stored instructions pay rent like all contract data. Upkeep extends them. If they are ever archived, anyone can restore them with one transaction, but this build does not do that for you.",
+      body: "The stored records of the instructions pay rent like all contract data. Upkeep extends them. If they are ever archived, anyone can restore them with one transaction, but this build does not do that for you.",
     },
     {
       outcome: "Not yet",
@@ -99,7 +99,7 @@ export function Limits() {
 
 const PARTIES = [
   ["An exchange", "Its own keys", "No", "Send to the address after it has ended"],
-  ["The sponsor", "The key that paid for setup and backs the reserves", "No", "Withdraw reserve backing, which locks lumens in the account"],
+  ["The sponsor", "The key that paid for setup and backs the reserves", "No", "Take back its reserve while lumens sit unswept, which holds that much of the deposit in the account"],
   ["Whoever posts instructions", "Nothing. Any funded account will do", "No", "Not post them. Anyone else then can"],
   ["The forwarder contract", "No key, no owner, no upgrade", "Only into your wallet", "Nothing else. It has one function"],
   ["You", "The passkey for your wallet", "Yes, once it is in the wallet", ""],
