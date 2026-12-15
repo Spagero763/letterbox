@@ -1,15 +1,6 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
-import {
-  Address,
-  Asset,
-  Claimant,
-  Keypair,
-  Operation,
-  TransactionBuilder,
-  nativeToScVal,
-  xdr,
-} from "@stellar/stellar-sdk";
+import { Asset, Claimant, Keypair, Operation, TransactionBuilder } from "@stellar/stellar-sdk";
 import {
   ChainError,
   FORWARDER_WASM_HASH,
@@ -28,10 +19,7 @@ import {
   verify,
   waitForLedger,
 } from "../src/index.ts";
-
-// The smart account contract and Ed25519 verifier published on testnet by OpenZeppelin.
-const SMART_ACCOUNT_WASM = "c514d35ea67eaea9bfc1fb3327854c0c06111bc1ddebd4fe217c504c1004b9e1";
-const ED25519_VERIFIER = "CAAVTMCBXEIBPR64EAASKFXERVPYFZA2JYP5A3BG6PESWEFUJX5IHKN4";
+import { deployWallet, spend } from "./wallet.ts";
 
 const net = TESTNET;
 const server = connect(net);
@@ -96,23 +84,7 @@ const wasm = readFileSync(new URL("../wasm/forwarder.wasm", import.meta.url));
 ok(createHash("sha256").update(wasm).digest("hex") === FORWARDER_WASM_HASH, "the forwarder file matches the hash verify pins");
 await invoke(server, net, sponsor, Operation.uploadContractWasm({ wasm }));
 
-const walletSigner = xdr.ScVal.scvVec([
-  xdr.ScVal.scvSymbol("External"),
-  new Address(ED25519_VERIFIER).toScVal(),
-  nativeToScVal(owner.rawPublicKey(), { type: "bytes" }),
-]);
-const deployed = await invoke(
-  server,
-  net,
-  sponsor,
-  Operation.createCustomContract({
-    address: new Address(sponsor.publicKey()),
-    wasmHash: Buffer.from(SMART_ACCOUNT_WASM, "hex"),
-    salt: createHash("sha256").update(owner.rawPublicKey()).digest(),
-    constructorArgs: [xdr.ScVal.scvVec([walletSigner]), xdr.ScVal.scvMap([])],
-  }),
-);
-const wallet = Address.fromScVal(deployed.returned!).toString();
+const wallet = await deployWallet(server, net, sponsor, owner);
 say(`  smart wallet (a contract, so no exchange can pay it directly): ${link("contract", wallet)}`);
 
 scene("1. Open a deposit address for the wallet.");
@@ -251,6 +223,21 @@ ok(await refused(() => invoke(server, net, stranger, sweepCall(forwarder, XLM.co
   ok(pass.actions.every((a) => a.kind !== "link" && !(a.kind === "sweep" && a.ok)), "upkeep finds nothing it can do");
 }
 ok((await walletHolds(wallet, XLM)) === lumens(40) && (await walletHolds(wallet, USD)) === lumens(160), "the wallet still holds exactly what was swept: 40 XLM and 160 USD");
+
+scene("12. The wallet is a real account. Its owner spends what arrived.");
+{
+  const out = await spend(server, net, stranger, owner, wallet, {
+    asset: USD.contractId(net.passphrase),
+    to: exchange.publicKey(),
+    amount: lumens(60),
+  });
+  ok(out.ok, `the owner signs and 60 USD leaves the wallet: ${link("tx", out.hash)}`);
+  ok((await walletHolds(wallet, USD)) === lumens(100), "the wallet holds 100 USD");
+  const forged = await refused(() =>
+    spend(server, net, stranger, Keypair.random(), wallet, { asset: USD.contractId(net.passphrase), to: stranger.publicKey(), amount: lumens(1) }),
+  );
+  ok(forged, "a signature from any other key is refused");
+}
 
 say(`\n${passed} checks passed.`);
 say(`Look at the address yourself: ${link("account", deposit)}`);

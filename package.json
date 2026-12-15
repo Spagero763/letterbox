@@ -2,11 +2,18 @@
   "name": "letterbox",
   "private": true,
   "type": "module",
-  "workspaces": ["sdk"],
-  "engines": { "node": ">=22.12.0" },
+  "workspaces": [
+    "sdk"
+  ],
+  "engines": {
+    "node": ">=22.12.0"
+  },
   "scripts": {
     "demo": "npm run demo -w sdk",
     "test": "npm test -w sdk",
-    "typecheck": "npm run typecheck -w sdk"
+    "typecheck": "npm run typecheck -w sdk",
+    "verify": "npm run verify -w sdk --",
+    "keeper": "npm run keeper -w sdk --",
+    "build:contract": "stellar contract build && cp target/wasm32v1-none/release/letterbox_forwarder.wasm sdk/wasm/forwarder.wasm"
   }
 }

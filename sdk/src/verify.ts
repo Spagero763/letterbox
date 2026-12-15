@@ -43,8 +43,8 @@ export interface AssetView {
   waiting: bigint;
   /** Last ledger the live approval covers, if there is one. */
   armedUntil: number | null;
-  /** Last ledger any approval, live or still to come, can cover. Deposits after it are stranded. */
-  coveredUntil: number;
+  /** Last ledger any approval, live or still to come, can cover. Null once nothing can. Deposits after it are stranded. */
+  coveredUntil: number | null;
   trustline: "not needed" | "open" | "missing" | "frozen";
 }
 
@@ -71,7 +71,7 @@ export interface Report {
   links: LinkView[];
   /** How many sequence numbers past the chain start the account is. */
   position: number;
-  /** Ledger after which some asset can no longer be moved. */
+  /** Ledger after which some asset can no longer be moved. Null once that has happened. */
   endLedger: number | null;
   /** From this ledger on the address is in its last period. */
   finalFrom: number | null;
@@ -346,7 +346,7 @@ export async function verify(server: rpc.Server, network: Network, input: Verify
       name: names[i]!,
       waiting,
       armedUntil,
-      coveredUntil: Math.max(armedUntil ?? 0, ...coming),
+      coveredUntil: armedUntil === null && coming.length === 0 ? null : Math.max(armedUntil ?? 0, ...coming),
       trustline,
     };
   });
@@ -357,12 +357,13 @@ export async function verify(server: rpc.Server, network: Network, input: Verify
     trustFault || assetViews.map((a) => (a.name === "native" ? "XLM" : a.name.split(":")[0])).join(", "),
   );
 
-  const endLedger = assetViews.length ? Math.min(...assetViews.map((a) => a.coveredUntil)) : 0;
+  const covers = assetViews.map((a) => a.coveredUntil);
+  const endLedger = covers.length === 0 || covers.includes(null) ? null : Math.min(...(covers as number[]));
   const lastLapse = Math.max(0, ...views.map((l) => l.liveUntil));
   const finalFrom = Math.min(...views.filter((l) => l.liveUntil === lastLapse).map((l) => l.minLedger));
   let status: Status = "ready";
   if (checks.some((c) => !c.ok)) status = "broken";
-  else if (ledger > endLedger) status = "ended";
+  else if (endLedger === null || ledger > endLedger) status = "ended";
   else if (ledger >= finalFrom || endLedger < lastLapse) status = "final";
   else if (assetViews.some((a) => a.armedUntil === null)) status = "unarmed";
 
