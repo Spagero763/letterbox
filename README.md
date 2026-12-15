@@ -2,6 +2,8 @@
 
 A deposit address for a Stellar passkey wallet, with no key.
 
+![The Letterbox home page: an envelope addressed to a passkey wallet via a keyless G address, checked on chain in the browser](docs/letterbox.png)
+
 A passkey wallet on Stellar is a contract, and its address starts with `C`. Exchanges pay out with classic payment operations, and those only reach accounts, addresses that start with `G` ([Stellar docs](https://developers.stellar.org/docs/build/guides/transactions/send-and-receive-payments)). So a person with a passkey wallet cannot withdraw from an exchange to it.
 
 Letterbox gives the wallet a `G` address that an exchange can pay. Nobody holds a key for that address. Everything it will ever do was fixed in advance, and all of it moves the money into the one wallet it was made for. Anyone can check that from the ledger before paying it.
