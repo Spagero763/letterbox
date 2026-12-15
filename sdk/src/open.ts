@@ -24,6 +24,11 @@ export interface OpenInput {
   /** Leave out for the longest chain the network allows, with spares. */
   shape?: Shape;
   padding?: Padding;
+  /**
+   * For tests that need to show the key is useless afterwards. Leave out
+   * everywhere else, and a fresh key is made and dropped.
+   */
+  key?: Keypair;
   onStep?: (step: string) => void;
 }
 
@@ -49,7 +54,7 @@ export interface Opened {
 export async function open(input: OpenInput): Promise<Opened> {
   const { server, network, sponsor } = input;
   const step = input.onStep ?? (() => {});
-  const key = Keypair.random();
+  const key = input.key ?? Keypair.random();
   const deposit = key.publicKey();
   const assets = input.assets.map((a) => assetContract(a, network));
   const forwarder = forwarderAddress(network, sponsor.publicKey(), deposit);

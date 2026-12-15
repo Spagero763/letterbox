@@ -6,6 +6,7 @@ import {
   rpc,
   xdr,
 } from "@stellar/stellar-sdk";
+import { hex } from "./bytes.ts";
 import type { Network } from "./network.ts";
 
 export class ChainError extends Error {
@@ -50,7 +51,7 @@ export interface Landed {
  * into a ledger throws.
  */
 export async function submit(server: rpc.Server, tx: Transaction | FeeBumpTransaction): Promise<Landed> {
-  const hash = Buffer.from(tx.hash()).toString("hex");
+  const hash = hex(tx.hash());
   for (let attempt = 0; ; attempt++) {
     const sent = await server.sendTransaction(tx);
     if (sent.status === "PENDING" || sent.status === "DUPLICATE") break;

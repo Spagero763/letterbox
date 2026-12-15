@@ -10,6 +10,7 @@ import {
   scValToBigInt,
   xdr,
 } from "@stellar/stellar-sdk";
+import { base64 } from "./bytes.ts";
 import type { LinkPlan } from "./schedule.ts";
 
 /** The forwarder can only pay the wallet, so the approval is for everything. */
@@ -137,7 +138,7 @@ function sameBytes(a: Uint8Array, b: Uint8Array): boolean {
 export function readLink(bytes: Uint8Array, passphrase: string): { facts: LinkFacts; tx: Transaction } {
   let tx: Transaction;
   try {
-    const parsed = TransactionBuilder.fromXDR(Buffer.from(bytes).toString("base64"), passphrase);
+    const parsed = TransactionBuilder.fromXDR(base64(bytes), passphrase);
     need(parsed instanceof Transaction, "a link is a plain transaction");
     tx = parsed;
   } catch (e) {

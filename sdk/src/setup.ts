@@ -1,4 +1,3 @@
-import { createHash } from "node:crypto";
 import {
   Account,
   Address,
@@ -7,6 +6,7 @@ import {
   StrKey,
   Transaction,
   TransactionBuilder,
+  hash,
   nativeToScVal,
   rpc,
   xdr,
@@ -15,11 +15,9 @@ import { APPROVE_AMOUNT, type LinkCosts, allowanceKey, buildLink, instanceKey } 
 import type { Network } from "./network.ts";
 import { ChainError, latestLedger } from "./rpc.ts";
 
-const sha256 = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest();
-
 /** Each deposit account gets its own forwarder, so the salt is the account. */
-export function forwarderSalt(deposit: string): Buffer {
-  return sha256(StrKey.decodeEd25519PublicKey(deposit));
+export function forwarderSalt(deposit: string): Uint8Array {
+  return hash(StrKey.decodeEd25519PublicKey(deposit));
 }
 
 /**
@@ -30,7 +28,7 @@ export function forwarderSalt(deposit: string): Buffer {
 export function forwarderAddress(network: Network, deployer: string, deposit: string): string {
   const preimage = xdr.HashIdPreimage.envelopeTypeContractId(
     new xdr.HashIdPreimageContractId({
-      networkId: sha256(Buffer.from(network.passphrase)),
+      networkId: hash(new TextEncoder().encode(network.passphrase)),
       contractIdPreimage: xdr.ContractIdPreimage.contractIdPreimageFromAddress(
         new xdr.ContractIdPreimageFromAddress({
           address: new Address(deployer).toScAddress(),
@@ -39,7 +37,7 @@ export function forwarderAddress(network: Network, deployer: string, deposit: st
       ),
     }),
   );
-  return StrKey.encodeContract(sha256(preimage.toXDR()));
+  return StrKey.encodeContract(hash(preimage.toXDR()));
 }
 
 export function deployForwarder(input: {
@@ -52,13 +50,13 @@ export function deployForwarder(input: {
 }): xdr.Operation {
   return Operation.createCustomContract({
     address: new Address(input.deployer),
-    wasmHash: Buffer.from(input.wasmHash),
+    wasmHash: input.wasmHash,
     salt: forwarderSalt(input.deposit),
     constructorArgs: [
       new Address(input.deposit).toScVal(),
       new Address(input.destination).toScVal(),
       xdr.ScVal.scvVec(input.assets.map((a) => new Address(a).toScVal())),
-      xdr.ScVal.scvVec(input.links.map((l) => nativeToScVal(Buffer.from(l), { type: "bytes" }))),
+      xdr.ScVal.scvVec(input.links.map((l) => xdr.ScVal.scvBytes(l))),
     ],
   });
 }
@@ -115,7 +113,7 @@ export function buildSetup(input: SetupInput): Transaction {
   for (const signer of input.signers) {
     builder.addOperation(
       Operation.setOptions({
-        signer: { preAuthTx: Buffer.from(StrKey.decodePreAuthTx(signer)), weight: 1 },
+        signer: { preAuthTx: StrKey.decodePreAuthTx(signer), weight: 1 },
         source: deposit,
       }),
     );
