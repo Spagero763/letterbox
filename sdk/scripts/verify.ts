@@ -20,7 +20,7 @@ for (const a of report.assets) {
 }
 for (const l of report.links) {
   const window = `ledgers ${l.minLedger} to ${l.maxLedger}, approval to ${l.liveUntil}`;
-  console.log(`  link ${String(l.index).padStart(2)} ${l.state.padEnd(7)} ${window}`);
+  console.log(`  instruction ${String(l.index).padStart(2)} ${l.state.padEnd(7)} ${window}`);
 }
 console.log(`status: ${report.status}`);
 process.exit(report.status === "broken" ? 1 : 0);

@@ -91,7 +91,7 @@ export async function open(input: OpenInput): Promise<Opened> {
   const facts = chainFacts({ deposit, forwarder, assets, chainStart, costs: costs.map((c) => c.costs) }, plans);
   const links = facts.map((f) => buildLink(f, network.passphrase));
 
-  step("deploying the forwarder with the links inside it");
+  step("deploying the forwarder with a record of every instruction");
   const deployed = await invoke(
     server,
     network,
@@ -106,7 +106,7 @@ export async function open(input: OpenInput): Promise<Opened> {
     }),
   );
   const at = deployed.returned ? Address.fromScVal(deployed.returned).toString() : scValToNative(deployed.returned!);
-  if (at !== forwarder) throw new ChainError("the forwarder landed at an address the links do not name", { at, forwarder });
+  if (at !== forwarder) throw new ChainError("the forwarder landed at an address the instructions do not name", { at, forwarder });
 
   step("creating the account and giving up its key");
   const setup = buildSetup({

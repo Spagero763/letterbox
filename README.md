@@ -100,6 +100,8 @@ sdk/scripts           demo.ts, verify.ts, keeper.ts
 web                   the Next.js app; web/app/api holds the testnet service routes
 ```
 
+The code calls an instruction a link, so `links.ts` is where they are built, packed and read back.
+
 More commands are in [AGENTS.md](AGENTS.md).
 
 ## License

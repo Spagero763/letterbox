@@ -24,7 +24,7 @@ console.log(`tending ${deposit} on ${net.name}, fees paid by ${payer.publicKey()
 for (;;) {
   const pass = await tend(server, net, payer, { deposit });
   for (const a of pass.actions) {
-    if (a.kind === "link") console.log(`  ledger ${a.ledger}: link ${a.index} ${a.ok ? "landed" : "failed"} ${a.hash}`);
+    if (a.kind === "link") console.log(`  ledger ${a.ledger}: instruction ${a.index} ${a.ok ? "landed" : "failed"} ${a.hash}`);
     if (a.kind === "sweep") console.log(`  swept ${a.amount} of ${a.asset}: ${a.ok ? a.hash : a.reason}`);
     if (a.kind === "extend") console.log(`  extended the forwarder's life: ${a.ok ? a.hash : a.reason}`);
   }

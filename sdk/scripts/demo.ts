@@ -108,13 +108,13 @@ const lapse = (period: number) => plans.find((p) => p.period === period)!.liveUn
 say(`  deposit address  ${link("account", deposit)}`);
 say(`  forwarder        ${link("contract", forwarder)}`);
 say(`  setup            ${link("tx", opened.setupHash)}`);
-say(`  ${links.length} links, kept in the forwarder as ${RECORD_BYTES} bytes each, last approval lapses at ledger ${opened.endLedger}`);
+say(`  ${links.length} instructions, kept in the forwarder as ${RECORD_BYTES} bytes each, last approval lapses at ledger ${opened.endLedger}`);
 
 let report = await verify(server, net, { deposit });
 for (const c of report.checks) ok(c.ok, `${c.claim} (${c.found})`);
 ok(report.destination === wallet, "the forwarder pays the wallet we asked for and nobody else");
 ok(report.status === "unarmed", "status is unarmed: safe to pay, nothing approved yet");
-ok(report.links.every((l) => l.state === (l.index < 2 ? "open" : "waiting")), "the first two links are open, the rest wait for their ledgers");
+ok(report.links.every((l) => l.state === (l.index < 2 ? "open" : "waiting")), "the first two instructions are open, the rest wait for their ledgers");
 
 scene("2. The key that made the account cannot touch it.");
 {
@@ -133,12 +133,12 @@ const paid = await send(server, net, [exchange], [
   Operation.payment({ destination: deposit, asset: USD, amount: "100" }),
 ]);
 ok(paid.ok, `25 XLM and 100 USD paid in one ordinary transaction: ${link("tx", paid.hash)}`);
-ok(await refused(() => invoke(server, net, stranger, sweepCall(forwarder, XLM.contractId(net.passphrase), lumens(25)))), "before any link lands, a sweep is refused");
+ok(await refused(() => invoke(server, net, stranger, sweepCall(forwarder, XLM.contractId(net.passphrase), lumens(25)))), "before any instruction lands, a sweep is refused");
 
-scene("4. A stranger submits the first links. They carry no signature.");
+scene("4. A stranger submits the first instructions. They carry no signature.");
 for (const i of [0, 1]) {
   const landed = await submit(server, sponsored(links[i]!, stranger, net));
-  ok(landed.ok, `link ${i} accepted at ledger ${landed.ledger}: ${link("tx", landed.hash)}`);
+  ok(landed.ok, `instruction ${i} accepted at ledger ${landed.ledger}: ${link("tx", landed.hash)}`);
 }
 report = await verify(server, net, { deposit });
 ok(report.status === "ready", "status is ready");
@@ -155,9 +155,9 @@ ok((await walletHolds(wallet, USD)) === lumens(100), "the wallet holds 100 USD")
 report = await verify(server, net, { deposit });
 ok(waiting(report, XLM) === 0n && waiting(report, USD) === 0n, "the deposit account is empty");
 
-scene("6. What an outsider cannot do with the links.");
-ok((await refusal(server, sponsored(links[8]!, stranger, net))) === "inner txTooEarly", "a link from a later period is refused before its ledger (txTooEarly)");
-await until(plans[2]!.minLedger, "for the spare links to open");
+scene("6. What an outsider cannot do with the instructions.");
+ok((await refusal(server, sponsored(links[8]!, stranger, net))) === "inner txTooEarly", "an instruction from a later period is refused before its ledger (txTooEarly)");
+await until(plans[2]!.minLedger, "for the spare instructions to open");
 ok((await refusal(server, sponsored(links[3]!, stranger, net))) === "inner txBadSeq", "the second spare cannot jump ahead of the first to knock it out (txBadSeq)");
 
 scene("7. Payments the address cannot take fail on the sender's side or are lost. These are the limits.");
@@ -188,25 +188,25 @@ scene("9. Anyone runs one pass of upkeep and the money moves again.");
 {
   const pass = await tend(server, net, stranger, { deposit });
   const renewed = pass.actions.filter((a) => a.kind === "link");
-  ok(renewed.length === 2 && renewed.every((a) => a.ok && (a.index === 4 || a.index === 5)), "upkeep submitted the next period's two links and no others");
+  ok(renewed.length === 2 && renewed.every((a) => a.ok && (a.index === 4 || a.index === 5)), "upkeep submitted the next period's two instructions and no others");
   ok(pass.actions.filter((a) => a.kind === "sweep" && a.ok).length === 2, "upkeep swept both assets");
   ok((await walletHolds(wallet, XLM)) === lumens(35), "the wallet holds 35 XLM");
   ok((await walletHolds(wallet, USD)) === lumens(140), "the wallet holds 140 USD");
   ok(pass.after.links[2]!.state === "passed" && pass.after.links[3]!.state === "passed", "the unused spares were passed over and can never be used");
 }
 
-scene("10. A whole set of links is lost. A spare skips over it.");
+scene("10. A whole set of instructions is lost. A spare skips over it.");
 const third = await send(server, net, [exchange], [
   Operation.payment({ destination: deposit, asset: XLM, amount: "5" }),
   Operation.payment({ destination: deposit, asset: USD, amount: "20" }),
 ]);
 ok(third.ok, "5 XLM and 20 USD paid in");
-await until(plans[10]!.minLedger, "for the last period's spares to open, leaving links 6 to 9 unsent");
+await until(plans[10]!.minLedger, "for the last period's spares to open, leaving instructions 6 to 9 unsent");
 {
   const skip = await submit(server, sponsored(links[10]!, stranger, net));
-  ok(skip.ok, `link 10 accepted with links 6 to 9 never sent: ${link("tx", skip.hash)}`);
+  ok(skip.ok, `instruction 10 accepted with instructions 6 to 9 never sent: ${link("tx", skip.hash)}`);
   const pass = await tend(server, net, stranger, { deposit });
-  ok(pass.actions.some((a) => a.kind === "link" && a.index === 11 && a.ok), "upkeep sent link 11 to cover the other asset");
+  ok(pass.actions.some((a) => a.kind === "link" && a.index === 11 && a.ok), "upkeep sent instruction 11 to cover the other asset");
   ok(pass.after.assets.every((a) => a.armedUntil === lapse(2)), `both assets are approved until ledger ${lapse(2)}, the end of the chain`);
   ok(pass.after.status === "final", "status is final: the address should not be handed out any more");
   ok((await walletHolds(wallet, XLM)) === lumens(40), "the wallet holds 40 XLM");
@@ -220,7 +220,7 @@ ok(late.ok, "a payment after the end is still accepted by the network");
 report = await verify(server, net, { deposit });
 ok(report.status === "ended", "status is ended");
 ok(waiting(report, XLM) === lumens(1), "1 XLM sits in the account");
-ok(await refused(() => invoke(server, net, stranger, sweepCall(forwarder, XLM.contractId(net.passphrase), lumens(1)))), "a sweep is refused, and no link is left to change that");
+ok(await refused(() => invoke(server, net, stranger, sweepCall(forwarder, XLM.contractId(net.passphrase), lumens(1)))), "a sweep is refused, and no instruction is left to change that");
 {
   const pass = await tend(server, net, stranger, { deposit });
   ok(pass.actions.every((a) => a.kind !== "link" && !(a.kind === "sweep" && a.ok)), "upkeep finds nothing it can do");

@@ -139,33 +139,33 @@ export function readLink(bytes: Uint8Array, passphrase: string): { facts: LinkFa
   let tx: Transaction;
   try {
     const parsed = TransactionBuilder.fromXDR(base64(bytes), passphrase);
-    need(parsed instanceof Transaction, "a link is a plain transaction");
+    need(parsed instanceof Transaction, "an instruction is a plain transaction");
     tx = parsed;
   } catch (e) {
     if (e instanceof LinkError) throw e;
     throw new LinkError("not a transaction");
   }
   const envelope = tx.toEnvelope();
-  need(envelope.type === "envelopeTypeTx", "a link is a plain transaction");
+  need(envelope.type === "envelopeTypeTx", "an instruction is a plain transaction");
   const body = envelope.v1.tx;
-  need(envelope.v1.signatures.length === 0, "a link carries no signature");
+  need(envelope.v1.signatures.length === 0, "an instruction carries no signature");
   need(body.sourceAccount.type === "keyTypeEd25519", "the source must be a plain account");
-  need(body.operations.length === 1, "a link has exactly one operation");
+  need(body.operations.length === 1, "an instruction has exactly one operation");
   const op = body.operations[0]!;
   need(op.sourceAccount === null, "the operation must not name its own source");
-  need(op.body.type === "invokeHostFunction", "a link only calls a contract");
+  need(op.body.type === "invokeHostFunction", "an instruction only calls a contract");
   const invoke = op.body.invokeHostFunctionOp;
-  need(invoke.hostFunction.type === "hostFunctionTypeInvokeContract", "a link only calls a contract");
+  need(invoke.hostFunction.type === "hostFunctionTypeInvokeContract", "an instruction only calls a contract");
   const call = invoke.hostFunction.invokeContract;
-  need(call.functionName.toString() === "approve", "a link only calls approve");
+  need(call.functionName.toString() === "approve", "an instruction only calls approve");
   need(call.args.length === 4, "approve takes four arguments");
   const [from, spender, amount, liveUntil] = call.args as [xdr.ScVal, xdr.ScVal, xdr.ScVal, xdr.ScVal];
   need(from.type === "scvAddress" && spender.type === "scvAddress", "approve takes two addresses");
   need(amount.type === "scvI128" && liveUntil.type === "scvU32", "approve takes an amount and a ledger");
-  need(body.cond.type === "precondV2", "a link is bound to a ledger window");
+  need(body.cond.type === "precondV2", "an instruction is bound to a ledger window");
   const cond = body.cond.v2;
-  need(cond.ledgerBounds !== null, "a link is bound to a ledger window");
-  need(body.ext.type === "sorobanData", "a link declares its resources");
+  need(cond.ledgerBounds !== null, "an instruction is bound to a ledger window");
+  need(body.ext.type === "sorobanData", "an instruction declares its resources");
   const soroban = body.ext.sorobanData;
 
   const deposit = tx.source;
@@ -195,9 +195,9 @@ export function readLink(bytes: Uint8Array, passphrase: string): { facts: LinkFa
   try {
     rebuilt = encodeLink(buildLink(facts, passphrase));
   } catch {
-    throw new LinkError("not a link this library would build");
+    throw new LinkError("not an instruction this library would build");
   }
-  need(sameBytes(rebuilt, bytes), "the link carries something beyond a plain approval");
+  need(sameBytes(rebuilt, bytes), "the instruction carries something beyond a plain approval");
   return { facts, tx };
 }
 
@@ -215,7 +215,7 @@ const I64 = (1n << 63n) - 1n;
  * transaction and see that its hash is one of the account's signers.
  */
 export function packLink(f: LinkFacts): Uint8Array {
-  need(f.amount === APPROVE_AMOUNT, "a stored link approves everything");
+  need(f.amount === APPROVE_AMOUNT, "a stored instruction approves everything");
   const numbers = [f.liveUntil, f.minLedger, f.maxLedger, f.inclusionFee, f.costs.instructions, f.costs.diskReadBytes, f.costs.writeBytes];
   need(numbers.every((n) => Number.isInteger(n) && n >= 0 && n <= U32), "a number does not fit in 32 bits");
   const wide = [f.sequence, f.minSequence ?? 0n, f.costs.resourceFee];
@@ -245,12 +245,12 @@ export function packLink(f: LinkFacts): Uint8Array {
  * record was read from.
  */
 export function unpackLink(record: Uint8Array, where: Pick<LinkFacts, "deposit" | "forwarder">): LinkFacts {
-  need(record.length === RECORD_BYTES, "a stored link has a fixed size");
-  need(record[0] === RECORD_VERSION, "a stored link of a kind this library does not know");
-  need(record[53] === 0 || record[53] === 1, "a stored link either skips or does not");
+  need(record.length === RECORD_BYTES, "a stored instruction has a fixed size");
+  need(record[0] === RECORD_VERSION, "a stored instruction of a kind this library does not know");
+  need(record[53] === 0 || record[53] === 1, "a stored instruction either skips or does not");
   const view = new DataView(record.buffer, record.byteOffset, record.byteLength);
   const skips = record[53] === 1;
-  need(skips || view.getBigInt64(54) === 0n, "a stored link that does not skip names nowhere to skip from");
+  need(skips || view.getBigInt64(54) === 0n, "a stored instruction that does not skip names nowhere to skip from");
   return {
     deposit: where.deposit,
     forwarder: where.forwarder,
@@ -286,7 +286,7 @@ export function readRecord(
   try {
     bytes = encodeLink(buildLink(stored, passphrase));
   } catch {
-    throw new LinkError("the stored link does not describe a transaction");
+    throw new LinkError("the stored instruction does not describe a transaction");
   }
   return readLink(bytes, passphrase);
 }

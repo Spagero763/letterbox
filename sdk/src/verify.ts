@@ -250,30 +250,30 @@ export async function verify(server: rpc.Server, network: Network, input: Verify
     const entry = third.get(linkKeys[i]!);
     const val = entry?.val.type === "contractData" ? entry.val.contractData.val : null;
     if (val?.type !== "scvBytes") {
-      linkFault = `link ${i} cannot be read`;
+      linkFault = `instruction ${i} cannot be read`;
       break;
     }
     try {
       const { facts, tx } = readRecord(val.bytes.value, { deposit, forwarder }, network.passphrase);
-      if (!assets.includes(facts.asset)) linkFault = `link ${i} is for an asset the forwarder does not handle`;
-      else if (facts.liveUntil <= facts.maxLedger) linkFault = `link ${i} can land after its approval has lapsed`;
+      if (!assets.includes(facts.asset)) linkFault = `instruction ${i} is for an asset the forwarder does not handle`;
+      else if (facts.liveUntil <= facts.maxLedger) linkFault = `instruction ${i} can land after its approval has lapsed`;
       parsed.push({ facts, signer: hex(tx.hash()) });
     } catch (e) {
-      linkFault = `link ${i}: ${(e as Error).message}`;
+      linkFault = `instruction ${i}: ${(e as Error).message}`;
     }
   }
   const start = parsed[0] ? parsed[0].facts.sequence - 1n : 0n;
   if (!linkFault) {
     parsed.forEach(({ facts }, i) => {
-      if (facts.sequence !== start + BigInt(i) + 1n) linkFault ||= `link ${i} is out of order`;
-      if (facts.minSequence !== null && facts.minSequence !== start) linkFault ||= `link ${i} skips from the wrong place`;
+      if (facts.sequence !== start + BigInt(i) + 1n) linkFault ||= `instruction ${i} is out of order`;
+      if (facts.minSequence !== null && facts.minSequence !== start) linkFault ||= `instruction ${i} skips from the wrong place`;
     });
   }
   check(
     "links",
     !linkFault,
-    "Every link stored in the forwarder is one approval of that forwarder and nothing else.",
-    linkFault || `${parsed.length} links rebuilt, each one an approval`,
+    "Every instruction stored in the forwarder is one approval of that forwarder and nothing else.",
+    linkFault || `${parsed.length} instructions rebuilt, each one an approval`,
   );
 
   const known = new Map(parsed.map((p, i) => [p.signer, i]));
@@ -281,25 +281,25 @@ export async function verify(server: rpc.Server, network: Network, input: Verify
   let signerFault = "";
   for (const signer of live.signers) {
     const index = signer.key.type === "signerKeyTypePreAuthTx" ? known.get(hex(signer.key.preAuthTx.value)) : undefined;
-    if (index === undefined) signerFault ||= "the account has a signer that is not a stored link";
-    else if (signer.weight !== 1) signerFault ||= `link ${index} has weight ${signer.weight}`;
+    if (index === undefined) signerFault ||= "the account has a signer that is not a stored instruction";
+    else if (signer.weight !== 1) signerFault ||= `instruction ${index} has weight ${signer.weight}`;
     else held.add(index);
   }
   const position = Number(live.seqNum - start);
   const inRange = !linkFault && live.seqNum >= start && live.seqNum <= start + BigInt(parsed.length);
   if (inRange) {
-    for (let i = position; i < parsed.length; i++) if (!held.has(i)) signerFault ||= `link ${i} is not installed on the account`;
+    for (let i = position; i < parsed.length; i++) if (!held.has(i)) signerFault ||= `instruction ${i} is not installed on the account`;
   }
   check(
     "signers",
     !signerFault && !linkFault,
-    "The account's only signers are the hashes of those links.",
-    signerFault || `${live.signers.length} signers, each one a stored link`,
+    "The account's only signers are the hashes of those instructions.",
+    signerFault || `${live.signers.length} signers, each one a stored instruction`,
   );
   check(
     "sequence",
     inRange,
-    "The account's sequence number is where the links expect it.",
+    "The account's sequence number is where the instructions expect it.",
     inRange ? `${position} of ${parsed.length} sequence numbers used` : "the sequence number is outside the chain",
   );
 
