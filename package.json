@@ -17,6 +17,7 @@
     "keeper": "npm run keeper -w sdk --",
     "build:contract": "stellar contract build && cp target/wasm32v1-none/release/letterbox_forwarder.wasm sdk/wasm/forwarder.wasm && node sdk/scripts/embed-wasm.mjs",
     "dev": "npm run dev -w web",
-    "build": "npm run build -w web"
+    "build": "npm run build -w web",
+    "e2e": "npm run e2e -w web"
   }
 }
