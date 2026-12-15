@@ -8,3 +8,4 @@ export * from "./verify.ts";
 export * from "./keeper.ts";
 export * from "./wasm.ts";
 export * from "./bytes.ts";
+export * from "./wallet.ts";

@@ -1,4 +1,3 @@
-import { createHash } from "node:crypto";
 import {
   Address,
   Contract,
@@ -11,11 +10,21 @@ import {
   scValToNative,
   xdr,
 } from "@stellar/stellar-sdk";
-import { ChainError, type Landed, type Network, invoke, latestLedger, submit } from "../src/index.ts";
+import { unhex } from "./bytes.ts";
+import type { Network } from "./network.ts";
+import { ChainError, type Landed, invoke, latestLedger, submit } from "./rpc.ts";
+import { contractAddress } from "./setup.ts";
 
 // The smart account contract and Ed25519 verifier OpenZeppelin publishes on testnet.
+// A wallet made here is the same contract a passkey wallet is, with a plain key as
+// its signer, so scripts and tests can drive one without a browser.
 const SMART_ACCOUNT_WASM = "c514d35ea67eaea9bfc1fb3327854c0c06111bc1ddebd4fe217c504c1004b9e1";
 const ED25519_VERIFIER = "CAAVTMCBXEIBPR64EAASKFXERVPYFZA2JYP5A3BG6PESWEFUJX5IHKN4";
+
+/** Where `deployWallet` puts the wallet for this payer and owner. */
+export function walletAddress(network: Network, payer: string, owner: Keypair): string {
+  return contractAddress(network, payer, hash(owner.rawPublicKey()));
+}
 
 const field = (name: string, val: xdr.ScVal) => new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol(name), val });
 
@@ -23,7 +32,7 @@ function signerOf(owner: Keypair): xdr.ScVal {
   return xdr.ScVal.scvVec([
     xdr.ScVal.scvSymbol("External"),
     new Address(ED25519_VERIFIER).toScVal(),
-    nativeToScVal(owner.rawPublicKey(), { type: "bytes" }),
+    xdr.ScVal.scvBytes(owner.rawPublicKey()),
   ]);
 }
 
@@ -35,8 +44,8 @@ export async function deployWallet(server: rpc.Server, network: Network, payer: 
     payer,
     Operation.createCustomContract({
       address: new Address(payer.publicKey()),
-      wasmHash: Buffer.from(SMART_ACCOUNT_WASM, "hex"),
-      salt: createHash("sha256").update(owner.rawPublicKey()).digest(),
+      wasmHash: unhex(SMART_ACCOUNT_WASM),
+      salt: hash(owner.rawPublicKey()),
       constructorArgs: [xdr.ScVal.scvVec([signerOf(owner)]), xdr.ScVal.scvMap([])],
     }),
   );
@@ -95,7 +104,7 @@ export async function spend(
   const digest = scValToNative((await simulate(new Contract(wallet).call("auth_digest", preimage))).sim.result!.retval) as Uint8Array;
   const signature = xdr.ScVal.scvMap([
     field("context_rule_ids", rules),
-    field("signers", xdr.ScVal.scvMap([new xdr.ScMapEntry({ key: signerOf(owner), val: xdr.ScVal.scvBytes(owner.sign(Buffer.from(digest))) })])),
+    field("signers", xdr.ScVal.scvMap([new xdr.ScMapEntry({ key: signerOf(owner), val: xdr.ScVal.scvBytes(owner.sign(digest)) })])),
   ]);
   const signed = new xdr.SorobanAuthorizationEntry({
     credentials: xdr.SorobanCredentials.sorobanCredentialsAddress(

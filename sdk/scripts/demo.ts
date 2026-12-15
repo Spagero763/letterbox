@@ -7,11 +7,13 @@ import {
   TESTNET,
   type Report,
   connect,
+  deployWallet,
   invoke,
   latestLedger,
   open,
   refusal,
   send,
+  spend,
   sponsored,
   submit,
   sweepCall,
@@ -19,7 +21,6 @@ import {
   verify,
   waitForLedger,
 } from "../src/index.ts";
-import { deployWallet, spend } from "./wallet.ts";
 
 const net = TESTNET;
 const server = connect(net);

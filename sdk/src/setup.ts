@@ -20,24 +20,26 @@ export function forwarderSalt(deposit: string): Uint8Array {
   return hash(StrKey.decodeEd25519PublicKey(deposit));
 }
 
+/** The address a contract gets when `deployer` creates it with `salt`. */
+export function contractAddress(network: Network, deployer: string, salt: Uint8Array): string {
+  const preimage = xdr.HashIdPreimage.envelopeTypeContractId(
+    new xdr.HashIdPreimageContractId({
+      networkId: hash(new TextEncoder().encode(network.passphrase)),
+      contractIdPreimage: xdr.ContractIdPreimage.contractIdPreimageFromAddress(
+        new xdr.ContractIdPreimageFromAddress({ address: new Address(deployer).toScAddress(), salt }),
+      ),
+    }),
+  );
+  return StrKey.encodeContract(hash(preimage.toXDR()));
+}
+
 /**
  * The address a forwarder will have before it exists. It depends only on who
  * deploys it and the salt, which is what lets the links name it first and the
  * forwarder store the links second.
  */
 export function forwarderAddress(network: Network, deployer: string, deposit: string): string {
-  const preimage = xdr.HashIdPreimage.envelopeTypeContractId(
-    new xdr.HashIdPreimageContractId({
-      networkId: hash(new TextEncoder().encode(network.passphrase)),
-      contractIdPreimage: xdr.ContractIdPreimage.contractIdPreimageFromAddress(
-        new xdr.ContractIdPreimageFromAddress({
-          address: new Address(deployer).toScAddress(),
-          salt: forwarderSalt(deposit),
-        }),
-      ),
-    }),
-  );
-  return StrKey.encodeContract(hash(preimage.toXDR()));
+  return contractAddress(network, deployer, forwarderSalt(deposit));
 }
 
 export function deployForwarder(input: {

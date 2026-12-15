@@ -17,7 +17,7 @@ import { type LinkView, type Report, type VerifyInput, verify } from "./verify.t
 
 export type Action =
   | { kind: "link"; index: number; ok: boolean; hash: string; ledger: number }
-  | { kind: "sweep"; asset: string; amount: bigint; ok: boolean; hash?: string; reason?: string }
+  | { kind: "sweep"; asset: string; amount: bigint; ok: boolean; hash?: string; ledger?: number; reason?: string }
   | { kind: "extend"; ok: boolean; hash?: string; reason?: string };
 
 /**
@@ -132,7 +132,7 @@ export async function tend(
     if (asset.waiting <= 0n || asset.armedUntil === null) continue;
     try {
       const swept = await invoke(server, network, payer, sweepCall(before.forwarder, asset.contract, asset.waiting));
-      actions.push({ kind: "sweep", asset: asset.contract, amount: asset.waiting, ok: true, hash: swept.hash });
+      actions.push({ kind: "sweep", asset: asset.contract, amount: asset.waiting, ok: true, hash: swept.hash, ledger: swept.ledger });
     } catch (e) {
       actions.push({ kind: "sweep", asset: asset.contract, amount: asset.waiting, ok: false, reason: (e as Error).message });
     }
