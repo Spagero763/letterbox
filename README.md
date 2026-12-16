@@ -8,7 +8,7 @@ A passkey wallet on Stellar is a contract, and its address starts with `C`. Exch
 
 Letterbox gives the wallet a `G` address that an exchange can pay. Nobody holds a key for that address. Everything it will ever do was fixed in advance, and all of it moves the money into the one wallet it was made for. Anyone can check that from the ledger before paying it.
 
-Live on testnet: https://letterbox-five.vercel.app. It has not been run on mainnet.
+Live on testnet: https://letterbox-five.vercel.app. It has not been run on mainnet. A walk through it, in under three minutes: https://youtu.be/v5qL7TuICcs
 
 ## How to run
 
@@ -52,6 +52,23 @@ Three things hold it up, and each has code that tries to break it.
 | The account's only signers are the hashes of those instructions, and its key has weight zero. | `verify` in [sdk/src/verify.ts](sdk/src/verify.ts), from ledger entries alone | Scenes 2 and 6 of [the demo](sdk/scripts/demo.ts): the original key gets `txBadAuth`, an early instruction `txTooEarly`, a spare that tries to jump the queue `txBadSeq` |
 
 `verify` is what a wallet, or a careful person, runs before trusting an address. It needs nothing but the address: the account names its forwarder, and everything else is read from there. The web app runs it in the visitor's browser against a public RPC node and shows an address only if all eight checks pass.
+
+## One address on testnet
+
+The address in the video, opened on 15 December. Every hash below is on [Stellar Expert](https://stellar.expert/explorer/testnet/account/GB6WQ6PKM3DYDD7CJ3NXQ5V4SO5YVMDSOE3XKZV3TZ346XIRNA2NZIHC).
+
+| | |
+| --- | --- |
+| Deposit address | `GB6WQ6PKM3DYDD7CJ3NXQ5V4SO5YVMDSOE3XKZV3TZ346XIRNA2NZIHC` |
+| Wallet it pays into | `CA7RGTX3GFTGRQPBDFEGOTDZ2ZDGEVXSMGJ264A36QXAM6T63GBOR2GZ` |
+| Its forwarder | `CBE3MWHKG3D2HGFDNFJ2WCFJV7KHCKECU6C62IYOMKHDPAB2FKFDKYGK` |
+| Forwarder Wasm hash | `3f4bab646c7a28bbfb6ecef7d617321f5a830806915ea22e68f7411b0c3f625f` |
+| Setup: account made, 20 signers in, key at zero | `25ae871259d40b0774eed9fd4f7f3f0321f3499c79fca6f0210ea5b59d8549e0` |
+| An exchange pays it | `c44b95a73585424a467b9c22b63692f9b6057dcb66fc8953caf0504275657900` |
+| First instructions posted by a stranger, in fee bumps | `0bc947dc478b2d67d6432f994fa11db42748f8a293e021169557ef4b5bed9da9`, `450b1b988cdf12d32b4f366f96938be68a9cfc9125b5aa29fcbb782aebc65855` |
+| Sweep into the wallet | `b49a7f53724b1a7b68381c955529b209e7e48b24dad0cbd552384a0bf792a651` |
+
+Testnet is reset from time to time. If these are gone, `npm run demo` makes a fresh set.
 
 ## What works, what is stood in, what is not done
 
